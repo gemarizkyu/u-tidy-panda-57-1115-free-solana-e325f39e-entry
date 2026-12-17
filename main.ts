@@ -76,12 +76,16 @@ function rebalance(state: BarsState): OrderInput[] {
     const target = BigInt(Math.floor(weight * 1_000_000)) * equity / 1_000_000n;
     const diff = target - current;
     if (diff > band) {
-      buys.push({
-        side: 'buy',
-        symbol,
-        notional_quote_units: diff,
-        max_slippage_bps: MAX_SLIPPAGE_BPS,
-      });
+      const room = state.weightRoom(symbol);
+      const amount = diff < room ? diff : room;
+      if (amount > band) {
+        buys.push({
+          side: 'buy',
+          symbol,
+          notional_quote_units: amount,
+          max_slippage_bps: MAX_SLIPPAGE_BPS,
+        });
+      }
     } else if (diff < -band && qty > 0n && current > 0n) {
       const sellValue = -diff;
       const sellQty = sellValue >= current ? qty : (qty * sellValue) / current;
