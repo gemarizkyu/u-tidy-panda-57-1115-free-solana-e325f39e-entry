@@ -1,8 +1,8 @@
 // Calm Strength Rotation — deterministic hourly Solana bars strategy.
 //
-// Idea: every 3 hours, rank the universe by trailing 48h return, keep only
-// symbols that are also above their 24h moving average with a positive
-// 48h return, and hold the top 4 at equal weight (capped at 25% each).
+// Idea: every 4 hours, rank the universe by trailing 36h return, keep only
+// symbols that are also above their 36h moving average with a 36h return
+// above +0.2%, and hold the top 5 at equal weight (capped at 25% each).
 // When nothing qualifies the bot sits in cash instead of forcing trades,
 // which is the brake that keeps a broad downtrend from compounding.
 // Rebalancing only happens outside a 1.2%-of-equity band, so fees and
@@ -12,10 +12,11 @@
 import { runBars } from './vendor/makefun-bars.ts';
 import type { BarsState, Batch, OrderInput } from './vendor/makefun-bars.ts';
 
-const LOOKBACK = 48; // hours of momentum
-const TREND = 24; // hours for the moving-average gate
-const PICKS = 4; // max simultaneous holdings
-const EVERY = 3; // rebalance cadence in bars
+const LOOKBACK = 36; // hours of momentum
+const TREND = 36; // hours for the moving-average gate
+const PICKS = 5; // max simultaneous holdings
+const EVERY = 4; // rebalance cadence in bars
+const GATE = 0.002; // minimum trailing return to qualify
 const BAND_BPS = 120n; // ignore weight drift below 1.2% of equity
 const MAX_SLIPPAGE_BPS = 50;
 
@@ -45,7 +46,7 @@ function targetWeights(state: BarsState): Map<string, number> {
     const last = series[series.length - 1];
     const momentum = last / series[series.length - 1 - lookback] - 1;
     const trendWindow = series.slice(-Math.min(TREND, series.length));
-    if (momentum <= 0) continue;
+    if (momentum <= GATE) continue;
     if (last < mean(trendWindow)) continue;
     scored.push({ symbol, score: momentum });
   }
